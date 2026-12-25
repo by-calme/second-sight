@@ -64,7 +64,7 @@ const until = async (ok: () => boolean, ms = 3000): Promise<void> => {
 };
 
 /** One plugin instance, its vault, and the page's side of the window it opens. */
-function world(files: Record<string, string>, float = true) {
+function world(files: Record<string, string>, float = true, missing: string[] = []) {
   const vaultFiles = new Map(Object.entries(files).map(([path, text]) => [path, { file: new TFile(path), text }]));
   const calls: unknown[][] = [];
   const page = { queue: [] as object[], leader: [] as object[], settle: async (): Promise<boolean> => true };
@@ -81,7 +81,9 @@ function world(files: Record<string, string>, float = true) {
     unregister: () => 0,
     emptyFor: () => 0,
   };
-  for (const name of ["register", "setData", "motion", "showNote", "startEdit", "saved", "conflict", "failed", "open", "sized", "renamed"]) ss[name] = (...args: unknown[]) => void calls.push([name, ...args.slice(name === "sized" ? 0 : 1)]);
+  for (const name of ["design", "register", "setData", "motion", "showNote", "startEdit", "saved", "conflict", "failed", "open", "sized", "renamed"]) ss[name] = (...args: unknown[]) => void calls.push([name, ...args.slice(name === "sized" ? 0 : 1)]);
+
+  for (const name of missing) delete ss[name];
 
   class FakeWindow {
     id = windows.length + 1;
@@ -135,7 +137,7 @@ function world(files: Record<string, string>, float = true) {
   };
   const plugin = {
     app,
-    settings: { float, motion: "full" },
+    settings: { float, motion: "full", design: "jupiter" },
     registerEvent: () => undefined,
     register: (fn: () => void) => void unload.push(fn),
     addCommand: () => undefined,
@@ -143,7 +145,7 @@ function world(files: Record<string, string>, float = true) {
     openNote: async (id: string) => void opened.push(id),
   };
   const controller = registerFloat(plugin as never);
-  return { controller, page, wake: () => title(null, `ss:${++count}`), calls, windows, vaultFiles, opened, events, live: () => windows.filter((w) => !w.gone), named: (n: string) => calls.filter((c) => c[0] === n), end: () => unload.forEach((fn) => fn()) };
+  return { controller, plugin, page, wake: () => title(null, `ss:${++count}`), calls, windows, vaultFiles, opened, events, live: () => windows.filter((w) => !w.gone), named: (n: string) => calls.filter((c) => c[0] === n), end: () => unload.forEach((fn) => fn()) };
 }
 
 describe("floating panel: only notes are read or written", () => {
@@ -175,6 +177,38 @@ describe("floating panel: only notes are read or written", () => {
     assert.equal(w.vaultFiles.get("b.md")!.text, "theirs");
     assert.deepEqual(w.named("conflict"), [["conflict", "b.md"]]);
     assert.deepEqual(w.named("failed"), [["failed", "gone.md", true]]);
+    w.end();
+  });
+});
+
+describe("floating panel: the vault's design", () => {
+  test("is known before the vault is drawn, and follows the setting while the square is there", async () => {
+    const w = world({ "a.md": "one" });
+    await until(() => w.named("setData").length > 0);
+    const order = w.calls.map((c) => c[0]);
+    assert.ok(order.indexOf("design") >= 0 && order.indexOf("design") < order.indexOf("register"));
+    assert.deepEqual(w.named("design"), [["design", "jupiter"]]);
+    w.plugin.settings.design = "moon";
+    w.controller.redesign();
+    await until(() => w.named("design").length === 2);
+    assert.deepEqual(w.named("design")[1], ["design", "moon"]);
+    w.controller.toggle();
+    await until(() => w.live().length === 0);
+    w.controller.redesign(); // no square: nothing to tell, and no error
+    await wait(20);
+    assert.equal(w.named("design").length, 2);
+    w.end();
+  });
+});
+
+describe("floating panel: a square made by an older version", () => {
+  test("can still be joined", async () => {
+    const w = world({ "a.md": "one" }, true, ["design"]);
+    await until(() => w.named("setData").length > 0);
+    assert.equal(w.named("register").length, 1);
+    w.controller.redesign();
+    await wait(20);
+    assert.equal(w.live().length, 1);
     w.end();
   });
 });

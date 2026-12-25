@@ -4,6 +4,32 @@ import type { CameraView } from "../render/contract";
 const DURATION = 1100;
 const MAX_STEP = 64; // a stalled frame must not skip the whole move
 
+/** A camera's place around its target. phi runs on past the poles: outside 0 to 180 degrees the camera is upside down. */
+export interface Orbit {
+  radius: number;
+  phi: number;
+  theta: number;
+}
+
+const POLE = 1e-5; // exactly over a pole the direction round it would be lost
+const spherical = new THREE.Spherical();
+const offset = new THREE.Vector3();
+
+export function orbitOf(position: THREE.Vector3, target: THREE.Vector3, up: THREE.Vector3): Orbit {
+  const { radius, phi, theta } = spherical.setFromVector3(offset.subVectors(position, target));
+  return up.y < 0 ? { radius, phi: -phi, theta: theta + Math.PI } : { radius, phi, theta };
+}
+
+/** Puts the camera at `at`, and turns its up vector over past a pole. */
+export function placeOrbit(position: THREE.Vector3, target: THREE.Vector3, up: THREE.Vector3, at: Orbit): void {
+  const phi = turn(0, at.phi); // -180 to 180 degrees
+  const over = phi < 0;
+  const polar = Math.min(Math.PI - POLE, Math.max(POLE, Math.abs(phi)));
+  spherical.set(at.radius, polar, over ? at.theta + Math.PI : at.theta);
+  position.setFromSpherical(spherical).add(target);
+  up.set(0, over ? -1 : 1, 0);
+}
+
 /** The angle from a to b, the short way round. */
 const turn = (a: number, b: number): number => THREE.MathUtils.euclideanModulo(b - a + Math.PI, 2 * Math.PI) - Math.PI;
 
@@ -13,27 +39,27 @@ const turn = (a: number, b: number): number => THREE.MathUtils.euclideanModulo(b
  * side of a solid design would go through it.
  */
 export class Glide {
-  private readonly from = { position: new THREE.Vector3(), target: new THREE.Vector3() };
-  private readonly to = { position: new THREE.Vector3(), target: new THREE.Vector3() };
-  private readonly a = new THREE.Spherical();
-  private readonly b = new THREE.Spherical();
-  private readonly at = new THREE.Spherical();
-  private readonly offset = new THREE.Vector3();
+  private readonly from = new THREE.Vector3();
+  private readonly to = { position: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+  private a: Orbit = { radius: 1, phi: 0, theta: 0 };
+  private b: Orbit = { radius: 1, phi: 0, theta: 0 };
   private elapsed = 0;
   running = false;
 
   constructor(
     private readonly position: THREE.Vector3,
     private readonly target: THREE.Vector3,
+    private readonly up = new THREE.Vector3(0, 1, 0),
   ) {}
 
-  start(view: CameraView): void {
-    this.from.position.copy(this.position);
-    this.from.target.copy(this.target);
+  /** `over`: the view is upside down. */
+  start(view: CameraView, over = false): void {
+    this.from.copy(this.target);
     this.to.position.fromArray(view.position);
     this.to.target.fromArray(view.target);
-    this.a.setFromVector3(this.offset.subVectors(this.from.position, this.from.target));
-    this.b.setFromVector3(this.offset.subVectors(this.to.position, this.to.target));
+    this.to.up.set(0, over ? -1 : 1, 0);
+    this.a = orbitOf(this.position, this.target, this.up);
+    this.b = orbitOf(this.to.position, this.to.target, this.to.up);
     this.elapsed = 0;
     this.running = true;
   }
@@ -47,6 +73,7 @@ export class Glide {
     if (!this.running) return;
     this.position.copy(this.to.position);
     this.target.copy(this.to.target);
+    this.up.copy(this.to.up);
     this.running = false;
   }
 
@@ -60,8 +87,11 @@ export class Glide {
       return;
     }
     const { a, b } = this;
-    this.at.set(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + turn(a.theta, b.theta) * k);
-    this.target.lerpVectors(this.from.target, this.to.target, k);
-    this.position.setFromSpherical(this.at).add(this.target);
+    this.target.lerpVectors(this.from, this.to.target, k);
+    placeOrbit(this.position, this.target, this.up, {
+      radius: a.radius + (b.radius - a.radius) * k,
+      phi: a.phi + turn(a.phi, b.phi) * k,
+      theta: a.theta + turn(a.theta, b.theta) * k,
+    });
   }
 }

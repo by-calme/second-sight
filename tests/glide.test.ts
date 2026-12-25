@@ -50,4 +50,27 @@ describe("camera glide", () => {
   test("a new target and distance: every point stays finite", () => {
     for (const p of fly([0, 300, 0], [10, 40, 60], [10, 5, -5])) assert.ok(p.toArray().every(Number.isFinite));
   });
+
+  test("from upside down it turns back upright without a jump", () => {
+    const position = new THREE.Vector3(0, 200, -200); // came over the top
+    const up = new THREE.Vector3(0, -1, 0);
+    const glide = new Glide(position, new THREE.Vector3(), up);
+    const eye = new THREE.PerspectiveCamera();
+    const look = (): THREE.Quaternion => {
+      eye.up.copy(up);
+      eye.position.copy(position);
+      eye.lookAt(0, 0, 0);
+      return eye.quaternion.clone();
+    };
+    glide.start({ position: [0, 100, 260], target: [0, 0, 0] });
+    let last = look();
+    while (glide.running) {
+      glide.tick(16);
+      const now = look();
+      assert.ok(last.angleTo(now) < 0.12, `turned ${last.angleTo(now)}`);
+      last = now;
+    }
+    assert.deepEqual(up.toArray(), [0, 1, 0]);
+    assert.deepEqual(position.toArray(), [0, 100, 260]);
+  });
 });

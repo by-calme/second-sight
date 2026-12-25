@@ -61,12 +61,13 @@ export default class SecondSightPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
-  /** Save the Design setting and redraw every open Second Sight tab with it. */
+  /** Save the Design setting and redraw every open Second Sight tab, and the floating panel, with it. */
   async setDesign(design: DesignName): Promise<void> {
     if (design === this.settings.design) return;
     this.settings.design = design;
     await this.saveData(this.settings);
     for (const view of this.views()) view.remount();
+    this.floatController?.redesign();
   }
 
   /** The user closed the welcome: take it off every tab and do not show it again. */

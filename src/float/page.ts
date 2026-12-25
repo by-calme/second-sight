@@ -39,8 +39,11 @@ body.pn #hit,body.nt #hit{display:none}
   transform-origin:0 50%;transition:opacity .08s linear,transform .34s var(--ease)}
 body.pn #gal{pointer-events:auto}
 html[data-rdy] body.pn #gal{opacity:1;transition:opacity .16s ease-out .06s,transform .34s var(--ease)}
-body.nt #gal{opacity:.3;pointer-events:none;transform:translateX(-${NW - PW}px) scale(${STRIP / PW});transition:opacity .34s ease-out,transform .34s var(--ease)}
-#gal canvas{display:block;width:100%;height:100%;cursor:grab}
+body.nt #gal{opacity:.5;pointer-events:none;transform:translateX(-${NW - PW}px) scale(${STRIP / PW});transition:opacity .34s ease-out,transform .34s var(--ease)}
+/* the shade: white lines need something dark behind them over a bright page or photo. It takes the shape of what is
+   drawn, so the rest of the panel stays clear: the drawing's own outline, blurred and darkened (SHADE below) */
+#gal canvas{display:block;width:100%;height:100%;cursor:grab;
+  filter:url(#shade)}
 #gal canvas:active{cursor:grabbing}
 html[data-rdy][data-view=list] body.pn #gal{opacity:0;pointer-events:none}
 /* the vault picker: a HUD list over the empty panel */
@@ -61,13 +64,13 @@ html[data-view=list] body.pn #list{opacity:1;pointer-events:auto;transition:opac
 #tip{position:absolute;left:0;top:0;max-width:240px;padding:3px 8px;border-radius:6px;background:rgba(12,12,16,.88);color:#f0f0f2;
   font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
-/* panel mode, row 1: the drag bar (grip and close only). Row 2: a no-drag strip with the vault chip and the search field.
+/* panel mode, row 1: the drag bar (nothing in it but close). Row 2: a no-drag strip with the vault chip and the search field.
    A frameless window's drag regions are unreliable around clickable controls, so nothing clickable shares a region with one:
    the bar is display:none outside panel mode, so a hidden bar never leaves a stale drag region over the square. */
 @keyframes fi{from{opacity:0}to{opacity:1}}
-#bar{position:absolute;left:0;right:0;top:0;height:26px;display:none;align-items:center;justify-content:space-between;padding:0 6px;-webkit-app-region:drag}
+#bar{position:absolute;left:0;right:0;top:0;height:26px;display:none;align-items:center;justify-content:flex-end;padding:0 6px;-webkit-app-region:drag;
+  background:rgba(0,0,0,.004)} /* not quite clear, so a press on it never falls through to the app below */
 body.pn #bar{display:flex;animation:fi .16s ease-out .06s both}
-#grip{width:44px;height:4px;border-radius:2px;background:rgba(20,20,26,.5);margin-left:8px;flex:none}
 #row2{position:absolute;left:0;right:0;top:26px;height:34px;display:none;align-items:center;gap:8px;padding:0 10px;-webkit-app-region:no-drag}
 html[data-view=gal] body.pn #row2{display:flex;animation:fi .16s ease-out .06s both}
 #vn{flex:none;height:26px;max-width:150px;padding:0 9px;border-radius:6px;background:rgba(14,14,18,.62);color:#ececf0;font:10.5px ui-monospace,Menlo,monospace;
@@ -144,15 +147,25 @@ body.nt #note{opacity:1;pointer-events:auto;transform:none;transition:opacity .2
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 `;
 
+// Fine lines cover little of what is behind them, so the blurred outline is strengthened, and the lines a little too.
+const SHADE =
+  `<svg width=0 height=0 style="position:absolute" aria-hidden=true><filter id=shade x=0 y=0 width=1 height=1 color-interpolation-filters=sRGB>` +
+  `<feGaussianBlur in=SourceAlpha stdDeviation=10 result=b /><feColorMatrix in=b values="0 0 0 0 .02 0 0 0 0 .024 0 0 0 0 .035 0 0 0 1 0" />` +
+  `<feComponentTransfer><feFuncA type=linear slope=7 intercept=-.09 /></feComponentTransfer>` + // the faintest rings get none
+  `<feComponentTransfer result=d><feFuncA type=linear slope=.86 /></feComponentTransfer>` +
+  `<feComponentTransfer in=SourceGraphic result=l><feFuncA type=linear slope=1.15 /></feComponentTransfer>` +
+  `<feMerge><feMergeNode in=d /><feMergeNode in=l /></feMerge></filter></svg>`;
+
 export const PAGE_HTML =
   `<!doctype html><!--${MARKER}--><meta charset=utf-8>` +
   `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; img-src data:; frame-src 'none'; object-src 'none'; form-action 'none'">` +
   `<style>${CSS}</style><body class=sq>` +
+  SHADE +
   `<div id=stage>` +
   `<div id=sq><div id=hit></div></div>` +
   `<div id=gal><div id=tip></div></div>` +
   `<div id=list><div id=lh>VAULTS OPEN IN OBSIDIAN</div><div id=li></div></div>` +
-  `<div id=bar><div id=grip></div><button class=xb id=x title=Close>\u00d7</button></div>` +
+  `<div id=bar><button class=xb id=x title=Close>\u00d7</button></div>` +
   `<div id=row2><button id=vn title="Choose a vault"></button><input id=q type=text placeholder="Search notes" spellcheck=false autocomplete=off autocapitalize=off></div>` +
   `<div id=res></div>` +
   `<div id=strip title="Back to the galaxy"></div>` +

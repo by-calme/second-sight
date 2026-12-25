@@ -1,13 +1,13 @@
 // The interaction layer. Plain DOM and three only: must not import 'obsidian'.
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { GraphData, GraphNode, VaultSnapshot } from "../graph-data";
-import type { MotionLevel, MountUI } from "../render/contract";
+import type { CameraView, MotionLevel, MountUI } from "../render/contract";
 import { gardenReport } from "../tools/garden";
 import { GardenCard } from "./garden";
 import { FilterPanel } from "./filters";
 import { Glide } from "./glide";
 import { Hud } from "./hud";
 import { Labels, type Box } from "./labels";
+import { FreeOrbit } from "./orbit";
 import { RouteCard } from "./route";
 import { matchNotes, pathsFromCore, searchIndex, type SearchEntry } from "./search";
 import { SearchBox } from "./searchbox";
@@ -41,7 +41,6 @@ const TREE_CALLOUT_MAX = 5; // the oak: a few, so it stays clear
 const ORBIT_STEP = (5 * Math.PI) / 180;
 const PAN_STEP = 40;
 const ZOOM_STEP = 0.87;
-const DEG = Math.PI / 180;
 
 export const mountUI: MountUI = (host, initial, initialSnapshot) => {
   const { renderer, container } = host;
@@ -128,18 +127,20 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
   live.setAttribute("aria-live", "polite");
 
   // ---- camera
-  const controls = new OrbitControls(camera, canvas);
+  const controls = new FreeOrbit(camera, canvas);
   const reduced = doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches ?? false;
   let motion: MotionLevel = host.motion ?? (reduced ? "off" : "full");
   controls.enableDamping = motion !== "off";
   controls.dampingFactor = 0.07;
-  controls.rotateSpeed = 0.55;
+  controls.rotateSpeed = 1; // a drag over the full height is one full turn
   controls.panSpeed = 0.7;
   controls.zoomSpeed = 0.7; // pinch and middle drag; the wheel is eased below
   controls.autoRotateSpeed = TURN_SPEED;
-  controls.minPolarAngle = 1 * DEG;
-  controls.maxPolarAngle = 85 * DEG;
-  const glide = new Glide(camera.position, controls.target);
+  const glide = new Glide(camera.position, controls.target, camera.up);
+  /** Where the camera was before a search, a route or a picked note moved it, and whether the user had put it there. */
+  type Place = { view: CameraView; over: boolean; touched: boolean };
+  let before: Place | null = null;
+  let returning: Place | null = null; // the place it is gliding back to
 
   function limits(): void {
     const R = renderer.radius;
@@ -150,22 +151,49 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
 
   function resetView(): void {
     glide.cancel();
+    before = null;
     zoom = 0;
     const view = renderer.defaultView();
     // Drop any damped motion still in flight, so it cannot carry the camera off the reset view.
     const damping = controls.enableDamping;
     controls.enableDamping = false;
     controls.update();
+    camera.up.set(0, 1, 0);
     camera.position.fromArray(view.position);
     controls.target.fromArray(view.target);
     controls.update();
     controls.enableDamping = damping;
   }
 
-  /** Move the camera so these notes are in view. */
+  /** Move the camera so these notes are in view. goBack() undoes it. */
   function frame(ids: string[]): void {
     if (!ids.length) return;
-    const view = renderer.frameView(ids);
+    before ??= glide.running && returning ? returning : {
+      view: { position: camera.position.toArray(), target: controls.target.toArray() },
+      over: camera.up.y < 0,
+      touched,
+    };
+    moveTo(renderer.frameView(ids));
+    touched = true;
+  }
+
+  /** What frame() was showing is over: return to where the camera was. */
+  function goBack(): void {
+    if (!before) return; // also when it is on its way back already
+    const place = (returning = before);
+    before = null;
+    moveTo(place.view, place.over);
+    touched = place.touched;
+  }
+
+  /** The user moves the camera by hand. With nothing left to leave, this is where they want it. */
+  function takeOver(): void {
+    glide.cancel();
+    touched = true;
+    if (!found && !route.current) before = null;
+  }
+
+  function moveTo(view: CameraView, over = false): void {
     zoom = 0;
     // Drop damped motion still in flight, so it cannot fight the move.
     const damping = controls.enableDamping;
@@ -173,24 +201,23 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
     controls.update();
     if (motion === "off") {
       glide.cancel();
+      camera.up.set(0, over ? -1 : 1, 0);
       camera.position.fromArray(view.position);
       controls.target.fromArray(view.target);
       controls.update();
-    } else glide.start(view);
+    } else glide.start(view, over);
     controls.enableDamping = damping;
-    touched = true;
     renderer.requestRender();
   }
 
   /** Apply one exact keyboard step (no damping, so it also lands without animation frames). */
   function step(move: () => void): void {
-    glide.cancel();
+    takeOver();
     const damping = controls.enableDamping;
     controls.enableDamping = false;
     move();
     controls.update();
     controls.enableDamping = damping;
-    touched = true;
     renderer.requestRender();
     layout();
   }
@@ -262,7 +289,7 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
     } else {
       found = null;
       visible = filtered;
-      if (searched) glide.cancel();
+      if (searched) goBack();
     }
     search.setCount(found ? found.ids.length : null);
     visibleFolders = visible ? new Set(graph.nodes.filter((n) => isVisible(n.id)).map((n) => n.folder)) : null;
@@ -295,7 +322,7 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
     // A search that just replaced the route draws its own paths.
     if (!found) renderer.setPaths(ids ? [ids] : []);
     if (ids && move) frame(ids);
-    else if (!attempted) glide.cancel();
+    else if (!attempted) goBack();
     update();
     renderer.requestRender();
   }
@@ -598,8 +625,7 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
     if (e.target !== canvas) return;
     e.preventDefault();
     e.stopPropagation();
-    glide.cancel();
-    touched = true;
+    takeOver();
     const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 10 : 1);
     zoom = Math.max(-1.2, Math.min(1.2, zoom + pixels * ZOOM_RATE));
     if (motion === "off") applyZoom(Infinity);
@@ -621,11 +647,10 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
 
   listen(canvas, "pointerdown", (e) => {
     canvas.focus({ preventScroll: true });
-    glide.cancel();
+    takeOver();
     zoom = 0;
     recentId = null;
     makeRoom();
-    touched = true;
     pointersDown++;
     const p = local(e);
     // A second finger means a pinch, never a click.
@@ -653,7 +678,7 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
     const p = local(e);
     if (Math.hypot(p.x - started.x, p.y - started.y) >= CLICK_SLOP) return;
     const id = renderer.pick(p.x, p.y);
-    if (!id) return;
+    if (!id) return search.clear(); // a click beside the notes leaves the search
     if (e.shiftKey) return routeTo(id);
     anchorId = id;
     host.openNote(id, e.metaKey || e.ctrlKey);
@@ -753,6 +778,8 @@ export const mountUI: MountUI = (host, initial, initialSnapshot) => {
     } else if (e.key === "Escape") {
       handled();
       clearTools();
+      search.clear();
+      goBack(); // from a note picked in Recent edits or Garden
       cursorId = null;
       recentId = null;
       setPointer(null, null);

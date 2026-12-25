@@ -8,12 +8,18 @@ Your Obsidian vault as a 3D object: every point is a note. Drag to turn it, scro
 
 Desktop only. **This is a beta: back up your vault first.**
 
-## Install by hand
+## Install
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the latest release into a folder named `second-sight`.
-2. In Obsidian, open Settings > Community plugins, and turn community plugins on.
-3. Click the folder icon next to "Installed plugins" and move the `second-sight` folder there.
-4. Click the refresh icon, switch on "Second Sight", and close Settings.
+**With BRAT (easiest, and it keeps the plugin up to date)**
+
+1. In Obsidian, open Settings > Community plugins > Browse. Install and enable **BRAT**.
+2. In BRAT's settings, click **Add beta plugin** and paste `https://github.com/by-calme/second-sight`.
+3. Pick the latest version, click **Add plugin**, and close Settings.
+
+**By hand**
+
+1. Download the zip from the [latest release](https://github.com/by-calme/second-sight/releases/latest) and unzip it.
+2. Follow `INSTALL.txt` inside. It takes about a minute.
 
 ## Your notes
 

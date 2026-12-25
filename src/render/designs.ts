@@ -1,8 +1,7 @@
 // The designs the big view can draw. Each one is a layout and a look behind the same
 // GraphRenderer contract (contract.ts); this file is the only place that knows them all.
 // To add a design: write a createRenderer for it, add its name to DesignName in contract.ts and
-// one line to DESIGNS and DESIGN_LABELS below. The floating panel does not use this: it
-// imports the galaxy's createRenderer from scene.ts directly.
+// one line to DESIGNS and DESIGN_LABELS below. The floating panel uses this file too.
 import { createNeuralRenderer } from "./neural-scene";
 import { createOwlRenderer } from "./owl-scene";
 import { createEarthRenderer } from "./earth-scene";

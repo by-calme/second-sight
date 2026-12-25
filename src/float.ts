@@ -94,6 +94,8 @@ export interface FloatController {
   toggle(): void;
   /** Open the floating panel in this vault's galaxy; brings the square back first if it was hidden. */
   open(): Promise<void>;
+  /** The Design setting changed: draw this vault's panel with the new one. */
+  redesign(): void;
   /** On: join or create the square now. Off: this vault leaves it (the square closes when no vault is left). */
   setEnabled(on: boolean): void;
   /** True while a square exists (this vault's or another vault's). */
@@ -505,12 +507,15 @@ export function registerFloat(plugin: SecondSightPlugin): FloatController {
   // ---- joining the square
 
   const sendMotion = (): Promise<any> => run(`window.__ss.motion(${lit(key)}, ${lit(plugin.settings.motion)})`);
+  /** The square may come from another vault's older version, which only knows the galaxy: then this does nothing. */
+  const sendDesign = (): Promise<any> => run(`window.__ss.design?.(${lit(key)}, ${lit(plugin.settings.design)})`);
 
   /** Registers this vault in the page and sends its data. Safe to repeat. */
   const join = async (): Promise<void> => {
     if (joining || !alive()) return;
     joining = true;
     try {
+      await sendDesign(); // first: registering may already draw it
       await run(`window.__ss.register(${lit(key)}, ${lit(vname)})`);
       await sendMotion();
       lastSent = "";
@@ -744,5 +749,5 @@ export function registerFloat(plugin: SecondSightPlugin): FloatController {
   plugin.register(plugin.onMotionChange(() => { if (alive()) void sendMotion().catch(() => undefined); }));
   plugin.addCommand({ id: "toggle-float", name: "Toggle floating galaxy", callback: () => void toggle() });
   plugin.register(leave);
-  return { toggle: () => void toggle(), open, setEnabled, isOpen: () => (remote ? alive() || findSquare() !== null : false) };
+  return { toggle: () => void toggle(), open, setEnabled, redesign: () => { if (alive()) void sendDesign().catch(() => undefined); }, isOpen: () => (remote ? alive() || findSquare() !== null : false) };
 }

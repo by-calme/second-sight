@@ -1,14 +1,14 @@
 // The float viewer: runs inside the float window's page (an IIFE, injected by src/float.ts).
-// Renders the galaxy with transparent:true and talks to the plugin through window.__ss.
+// Renders the vault's design with transparent:true and talks to the plugin through window.__ss.
 // No Obsidian, no node, no network.
 import { Vector3 } from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { buildGraph, type VaultSnapshot } from "../graph-data";
-import type { GraphRenderer, MotionLevel } from "../render/contract";
+import type { DesignName, GraphRenderer, MotionLevel } from "../render/contract";
+import { createRenderer, readDesign } from "../render/designs";
 import { STRETCH } from "../render/layout";
 import { GONE_MS, NW, PH, PW, SQ, STALE_MS } from "./page";
-import { createRenderer } from "../render/scene";
 import { matchRanges } from "../tools/note-search";
+import { FreeOrbit } from "../ui/orbit";
 
 type FloatEvent = { type: string; [key: string]: unknown };
 type Vault = { key: string; name: string; regAt: number; beat: number; count: number; json: string };
@@ -41,7 +41,7 @@ let view: "list" | "gal" = "gal";
 let names = new Map<string, string>();
 let graphPending = false;
 let renderer: GraphRenderer | null = null;
-let controls: OrbitControls | null = null;
+let controls: FreeOrbit | null = null;
 let resizeObs: ResizeObserver | null = null;
 let framed = false;
 let snapshotJson = "";
@@ -156,6 +156,18 @@ function frame(): void {
   if (!renderer || !controls) return;
   const view = renderer.defaultView();
   const R = renderer.radius;
+  renderer.camera.up.set(0, 1, 0);
+  if (shown !== "galaxy") { // every other design already frames itself for the canvas it is in
+    const target = new Vector3(...view.target);
+    // Stand back a little: the search field covers the top. The owl is tall, so it needs more.
+    const back = shown === "owl" ? 1.32 : 1.12;
+    renderer.camera.position.fromArray(view.position).sub(target).multiplyScalar(back).add(target);
+    controls.target.copy(target);
+    controls.minDistance = 0.25 * R;
+    controls.maxDistance = Math.max(5 * R, 1.15 * controls.getDistance());
+    controls.update();
+    return;
+  }
   const cam = renderer.camera;
   const target = new Vector3(...view.target);
   const dir = new Vector3(...view.position).sub(target);
@@ -177,29 +189,35 @@ function frame(): void {
 const motions = new Map<string, string>();
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 const level = (): MotionLevel => (reduced.matches || motions.get(curVault) === "off" ? "off" : "calm");
+/** Turn the camera while idle? Not around a design that turns its own model. */
+const orbits = (): boolean => level() !== "off" && renderer?.turning === undefined;
 function applyMotion(): void {
   renderer?.setMotion(level());
-  if (controls) controls.autoRotate = level() !== "off";
+  if (controls) controls.autoRotate = orbits();
   renderer?.requestRender();
 }
 reduced.addEventListener("change", applyMotion);
+
+// Each vault's Design setting, and the design the renderer was made with.
+const designs = new Map<string, DesignName>();
+const designOf = (key: string): DesignName => readDesign(designs.get(key));
+let shown: DesignName = "galaxy";
 
 function ensureRenderer(): void {
   if (renderer) return;
   const gal = $("gal");
   seedName = vaults.get(curVault)?.name ?? "vault";
-  renderer = createRenderer({ container: gal, seedKey: seedName, reducedMotion: reduced.matches, motion: level(), transparent: true });
+  shown = designOf(curVault);
+  renderer = createRenderer({ container: gal, seedKey: seedName, design: shown, reducedMotion: reduced.matches, motion: level(), transparent: true });
   const canvas = renderer.canvas;
-  controls = new OrbitControls(renderer.camera, canvas);
+  controls = new FreeOrbit(renderer.camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.rotateSpeed = 0.55;
+  controls.rotateSpeed = 1; // a drag over the full height is one full turn
   controls.zoomSpeed = 0.8;
   controls.enablePan = false;
-  controls.autoRotate = level() !== "off";
+  controls.autoRotate = orbits();
   controls.autoRotateSpeed = 0.3;
-  controls.minPolarAngle = 1 * DEG;
-  controls.maxPolarAngle = 85 * DEG;
   wire(canvas, renderer);
   resizeObs = new ResizeObserver(() => {
     renderer?.resize();
@@ -251,6 +269,17 @@ function useVault(key: string): void {
   renderHeader();
 }
 
+/** The shown vault has another design now: draw it again, and keep everything else as it is (an open note too). */
+function redesign(): void {
+  if (!renderer || designOf(curVault) === shown) return;
+  const marked = selId;
+  disposeRenderer();
+  graphPending = !!snapshotJson;
+  ensureRenderer(); // lays the notes out at once
+  if (renderer && marked && names.has(marked)) (renderer as GraphRenderer).setSelected((selId = marked));
+  (renderer as GraphRenderer | null)?.setActive(mode !== "sq" && view === "gal");
+}
+
 // ---- pointer: hover name, click to open
 
 let interacting = false;
@@ -289,7 +318,7 @@ function wire(canvas: HTMLCanvasElement, r: GraphRenderer): void {
   });
   canvas.addEventListener("pointerleave", () => {
     hover(null);
-    if (controls) controls.autoRotate = level() !== "off";
+    if (controls) controls.autoRotate = orbits();
   });
   const up = (e: PointerEvent): void => {
     interacting = false;
@@ -778,6 +807,11 @@ Object.assign(api, {
     motions.set(key, setting);
     if (key === curVault) applyMotion();
   },
+  /** The vault's Design setting. Sent before the vault registers, and again when it changes. */
+  design(key: string, name: string): void {
+    designs.set(key, readDesign(name));
+    if (key === curVault) void later(redesign); // after any opening or closing that is under way
+  },
   /** Save what is being typed (in vault `key`'s note, or any when absent). False: text is left that cannot be saved. */
   settle: (key?: string): Promise<boolean> => (editing && (!key || key === curVault) ? settle() : Promise.resolve(true)),
   /** A note got a new path while it is open here. */
@@ -812,7 +846,7 @@ Object.assign(api, {
   emptyFor: (): number => (vaults.size ? 0 : Date.now() - lastAny),
   /** Test hook: who is registered. */
   list: (): string => JSON.stringify(liveVaults().map((v) => ({ key: v.key, name: v.name, count: v.count }))),
-  view: (): string => JSON.stringify({ mode, view, cur: curVault, last: lastKey, leader: leaderKey(), seed: seedName, selected: selId }),
+  view: (): string => JSON.stringify({ mode, view, cur: curVault, last: lastKey, leader: leaderKey(), seed: seedName, selected: selId, design: shown }),
   /** Test hook: a note event, as if a star had been clicked. */
   testEmit: (e: FloatEvent): void => emitV(e),
   /** This vault's snapshot (JSON of a VaultSnapshot) and note count. The layout runs here, in the background. */

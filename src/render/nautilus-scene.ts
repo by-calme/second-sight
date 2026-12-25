@@ -158,7 +158,8 @@ export const createNautilusRenderer: CreateRenderer = ({ container, seedKey, red
 
   // The shell's current opening (0 closed, 1 open), read by the search paths when they are rebuilt.
   let h = 0;
-  const segment: SegmentFn = (layout, a, b, emit, segments) => eachNautilusSegment(layout as unknown as NautilusLayout, a, b, emit, segments, h);
+  // It places the notes itself, so it needs the whole layout and not the current positions paths.set() is given.
+  const segment: SegmentFn = (_current, a, b, emit, segments) => eachNautilusSegment(layout, a, b, emit, segments, h);
   const paths = createBrainPaths(view.uDpr, segment);
   paths.setStill(level === "off");
   // Search paths and routes are hidden by the shell like everything else.
