@@ -1,0 +1,22 @@
+{
+  "name": "second-sight",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "pretest": "node scripts/gen-vault.mjs 122 bench/vault-122 && node scripts/gen-vault.mjs 1000 bench/vault-1000 && node scripts/gen-vault.mjs 5000 bench/vault-5000",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
+    "install-test": "node scripts/install-test-vault.mjs"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

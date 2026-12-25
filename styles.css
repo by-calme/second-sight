@@ -1,0 +1,1016 @@
+/* Second Sight. A thin monospace HUD; the full view keeps one dark palette in both Obsidian themes. */
+.ng-host {
+  --ng-panel: rgba(7, 8, 11, 0.84);
+  --ng-line: rgba(255, 255, 255, 0.13);
+  --ng-hover: rgba(255, 255, 255, 0.07);
+  --ng-mute: #9097a3; /* 6.6:1 on the panel */
+  --ng-text: #c6cad2;
+  --ng-fg: #f4f5f7;
+  --ng-accent: #ff9d4d;
+  --ng-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
+  position: relative;
+  overflow: hidden;
+  color-scheme: dark;
+  container-type: inline-size;
+}
+.view-content.ng-host {
+  padding: 0;
+  background: #000;
+}
+.ng-host [hidden] {
+  display: none !important;
+}
+
+.ng-canvas {
+  outline: none;
+}
+.ng-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ng-canvas:focus-visible ~ .ng-ring {
+  box-shadow: inset 0 0 0 1px var(--ng-accent);
+}
+
+/* ---- labels over the canvas: small HUD tags ---- */
+.ng-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--ng-mono);
+}
+.ng-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: calc(100% - 12px);
+  padding: 2px 6px 2px 16px;
+  background: rgba(5, 6, 9, 0.78);
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.ng-label::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: calc(2px + 0.7em - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--ng-mute);
+}
+.ng-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ng-note {
+  color: var(--ng-text);
+  font-size: 11px;
+}
+.ng-note > span {
+  display: block;
+}
+.ng-full {
+  z-index: 1;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border: 1px solid var(--ng-line);
+  color: var(--ng-fg);
+  font-size: 12px;
+}
+.ng-full::before {
+  top: calc(4px + 7px - 2px);
+  background: var(--ng-accent);
+}
+.ng-folder {
+  color: var(--ng-mute);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ng-region {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border: 1px solid var(--ng-line);
+  color: var(--ng-fg);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ng-count {
+  flex-shrink: 0;
+  color: var(--ng-mute);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the brain design: callouts (its renderer sets .ng-brain) ---- */
+.ng-brain .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-brain .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the owl design: callouts (its renderer sets .ng-owl) ---- */
+.ng-owl .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-owl .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the earth design: callouts (its renderer sets .ng-earth) ---- */
+.ng-earth .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-earth .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the jupiter design: callouts (its renderer sets .ng-jupiter) ---- */
+.ng-jupiter .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-jupiter .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the emerald design: callouts (its renderer sets .ng-emerald) ---- */
+.ng-emerald .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-emerald .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the saturn design: callouts (its renderer sets .ng-saturn) ---- */
+.ng-saturn .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-saturn .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the blackhole design: callouts (its renderer sets .ng-blackhole) ---- */
+.ng-blackhole .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-blackhole .ng-label.ng-callout::before {
+  display: none;
+}
+.ng-callout > .ng-index {
+  color: #8e8e8e;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.ng-callout > .ng-name {
+  color: #ffffff;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+/* ---- HUD frame ---- */
+.ng-top,
+.ng-side,
+.ng-hint,
+.ng-notice,
+.ng-empty {
+  font-family: var(--ng-mono);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.ng-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+}
+.ng-dock {
+  position: absolute;
+  inset: 12px auto 40px 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+.ng-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  color: var(--ng-text);
+  pointer-events: auto;
+}
+.ng-panel-open .ng-side {
+  width: 272px;
+  max-width: 100%;
+}
+.ng-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ng-line) transparent;
+  /* a soft edge says there is more below; the padding keeps the last row clear of it */
+  padding-bottom: 20px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+}
+
+/* Obsidian styles bare buttons and inputs; the HUD resets them. */
+.ng-host .ng-side button {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ng-host .ng-side button:hover {
+  background: var(--ng-hover);
+  color: var(--ng-fg);
+}
+.ng-host .ng-side :is(button, input):focus-visible,
+.ng-folder-row:focus-within {
+  outline: 1px solid var(--ng-accent);
+  outline-offset: -1px;
+}
+.ng-host .ng-side button.ng-toggle {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ng-line);
+  background: var(--ng-panel);
+  color: var(--ng-fg);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ng-toggle-state::before {
+  content: "[+]";
+  color: var(--ng-mute);
+  letter-spacing: 0;
+}
+.ng-toggle[aria-expanded="true"] .ng-toggle-state::before {
+  content: "[\2013]";
+}
+
+.ng-host .ng-section,
+.ng-host .ng-panel {
+  margin: 0;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--ng-line);
+  background: var(--ng-panel);
+}
+.ng-host .ng-section-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--ng-mute);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.ng-host .ng-side p {
+  margin: 0;
+}
+.ng-quiet {
+  color: var(--ng-mute);
+  font-size: 10px;
+}
+
+.ng-host .ng-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ng-host .ng-recent li {
+  margin: 0;
+}
+.ng-host .ng-side button.ng-recent-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+  padding: 4px;
+  font-size: 13px;
+}
+.ng-recent-row .ng-num {
+  color: var(--ng-fg);
+}
+
+.ng-figure {
+  color: var(--ng-fg);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.ng-host .ng-stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.ng-host .ng-stats dt {
+  color: var(--ng-mute);
+}
+.ng-host .ng-stats dd {
+  margin: 0;
+  color: var(--ng-fg);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- garden ---- */
+.ng-host .ng-side button.ng-cat {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px;
+  font-size: 12px;
+}
+.ng-host .ng-side button.ng-cat[aria-expanded="true"],
+.ng-host .ng-side button.ng-cat[aria-expanded="true"] .ng-num {
+  color: var(--ng-accent);
+}
+.ng-host .ng-side button:disabled {
+  background: transparent;
+  color: var(--ng-mute);
+  cursor: default;
+}
+.ng-garden-list {
+  max-height: 192px; /* about 8 rows */
+  margin: 2px 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--ng-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ng-line) transparent;
+}
+.ng-host .ng-folder-head {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 6px 4px 2px;
+  overflow: hidden;
+  background: #090a0e;
+  color: var(--ng-mute);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ng-host .ng-side button.ng-entry {
+  display: flex;
+  width: 100%;
+  flex-shrink: 0;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 4px 3px 12px;
+  font-size: 12px;
+  scroll-margin-top: 24px;
+}
+.ng-entry-name,
+.ng-missing {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ng-missing {
+  flex: 1 0 45%; /* a long note name must not push the missing target out of sight */
+  color: var(--ng-mute);
+}
+
+/* ---- route ---- */
+.ng-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--ng-line);
+}
+.ng-field:focus-within {
+  border-color: var(--ng-accent);
+}
+.ng-field-label {
+  width: 5ch;
+  flex-shrink: 0;
+  color: var(--ng-mute);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ng-host .ng-side input.ng-field-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ng-fg);
+  caret-color: var(--ng-accent);
+  font: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.ng-host .ng-side input.ng-field-input::placeholder {
+  color: var(--ng-mute);
+}
+.ng-host .ng-suggest {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 1px solid var(--ng-line);
+  list-style: none;
+}
+.ng-host .ng-suggest li {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.ng-option {
+  cursor: pointer;
+}
+.ng-option:hover,
+.ng-option[aria-selected="true"] {
+  background: var(--ng-hover);
+  color: var(--ng-fg);
+}
+.ng-option[aria-selected="true"] .ng-row-name {
+  color: var(--ng-accent);
+}
+.ng-option-folder {
+  flex-shrink: 0;
+  color: var(--ng-mute);
+  font-size: 10px;
+}
+.ng-host .ng-side .ng-none {
+  margin-top: 8px;
+  color: var(--ng-accent);
+}
+.ng-host .ng-chain {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ng-host .ng-chain li {
+  position: relative;
+  margin: 0;
+  padding-left: 16px;
+}
+/* a node on a line: the chain reads as one route */
+.ng-chain li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--ng-accent);
+}
+.ng-chain li + li::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: -50%;
+  width: 1px;
+  height: 100%;
+  transform: scaleY(0.6);
+  background: var(--ng-line);
+}
+.ng-host .ng-side button.ng-link-name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 3px 4px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- search ---- */
+.ng-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--ng-line);
+  background: var(--ng-panel);
+  color: var(--ng-fg);
+}
+.ng-search:focus-within {
+  border-color: var(--ng-accent);
+}
+.ng-host .ng-search input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ng-fg);
+  caret-color: var(--ng-accent);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.ng-host .ng-search input::placeholder {
+  color: var(--ng-mute);
+}
+.ng-matches {
+  flex-shrink: 0;
+  color: var(--ng-accent);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ng-matches:empty {
+  display: none;
+}
+.ng-narrow.ng-panel-open .ng-top {
+  display: none;
+}
+
+/* ---- filters ---- */
+.ng-total {
+  color: var(--ng-mute);
+  font-variant-numeric: tabular-nums;
+}
+.ng-panel.is-filtered .ng-total {
+  color: var(--ng-accent);
+}
+.ng-group-head {
+  display: flex;
+  align-items: center;
+  margin: 12px 0 4px;
+}
+.ng-group-title {
+  flex: 1;
+  color: var(--ng-mute);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.ng-host .ng-side button.ng-link {
+  padding: 2px 6px;
+  color: var(--ng-mute);
+}
+.ng-host .ng-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 3px 4px;
+  cursor: pointer;
+}
+.ng-folder-row:hover {
+  background: var(--ng-hover);
+}
+.ng-host .ng-folder-row input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ng-mute);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.ng-host .ng-folder-row input:checked {
+  background: var(--ng-text);
+  box-shadow: inset 0 0 0 2px #07080b;
+}
+.ng-host .ng-folder-row input::after {
+  content: none;
+}
+.ng-dot {
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+}
+.ng-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ng-num {
+  flex-shrink: 0;
+  color: var(--ng-mute);
+  font-variant-numeric: tabular-nums;
+}
+.ng-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ng-host .ng-side button.ng-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border: 1px solid var(--ng-line);
+}
+.ng-host .ng-side button.ng-chip[aria-pressed="true"] {
+  border-color: var(--ng-accent);
+  color: var(--ng-accent);
+}
+
+/* ---- hint bar ---- */
+.ng-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  background: rgba(7, 8, 11, 0.6);
+  color: var(--ng-mute);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ng-hint button.ng-motion {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ng-text);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.ng-hint button.ng-motion:hover {
+  color: var(--ng-accent);
+}
+.ng-hint button.ng-motion:focus-visible {
+  outline: 1px solid var(--ng-accent);
+}
+.ng-hint b {
+  color: var(--ng-text);
+  font-weight: 400;
+}
+.ng-hint span + span::before {
+  content: "\00b7";
+  margin-right: 8px;
+}
+@container (max-width: 759px) {
+  .ng-hint .ng-wide {
+    display: none;
+  }
+}
+@container (max-width: 479px) {
+  .ng-hint {
+    display: none;
+  }
+}
+
+/* ---- states ---- */
+.ng-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  color: var(--ng-fg);
+  font-size: 12px;
+}
+.ng-empty span {
+  color: var(--ng-mute);
+}
+.ng-notice {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid var(--ng-line);
+  background: var(--ng-panel);
+  color: var(--ng-text);
+  pointer-events: none;
+}
+.ng-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- the galaxy design: the HUD's near-black plates lose their blue (the renderer sets .ng-galaxy) ---- */
+.ng-galaxy .ng-hint,
+.ng-galaxy .ng-label {
+  background: rgba(0, 0, 0, 0.7);
+}
+.ng-galaxy .ng-folder-head {
+  background: #000;
+}
+.ng-galaxy.ng-host .ng-folder-row input:checked {
+  box-shadow: inset 0 0 0 2px #000;
+}
+/* ---- the asteroid design: callouts (its renderer sets .ng-asteroid) ---- */
+.ng-asteroid .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-asteroid .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the everest design: callouts (its renderer sets .ng-everest) ---- */
+.ng-everest .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-everest .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the jellyfish design: callouts (its renderer sets .ng-jellyfish) ---- */
+.ng-jellyfish .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-jellyfish .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the moon design: callouts (its renderer sets .ng-moon) ---- */
+.ng-moon .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-moon .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the nautilus design: callouts (its renderer sets .ng-nautilus) ---- */
+.ng-nautilus .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-nautilus .ng-label.ng-callout::before {
+  display: none;
+}
+/* ---- the tree design: callouts (its renderer sets .ng-tree) ---- */
+.ng-tree .ng-label.ng-callout {
+  padding: 4px 8px 5px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  line-height: 1.35;
+}
+.ng-tree .ng-label.ng-callout::before {
+  display: none;
+}
+
+/* ---- the one-time welcome over the graph (src/ui/welcome.ts) ---- */
+.ng-host .ng-welcome {
+  position: absolute;
+  right: 12px;
+  bottom: 40px; /* clear of the hint line */
+  z-index: 4;
+  box-sizing: border-box;
+  width: 312px;
+  max-height: calc(100% - 96px); /* clear of the search field too */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border: 1px solid var(--ng-line);
+  background: rgba(7, 8, 11, 0.97); /* --ng-panel, denser: labels under it must not show through the text */
+  color: var(--ng-text);
+  font-family: var(--ng-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ng-line) transparent;
+  animation: ng-welcome-in 240ms ease-out both;
+}
+@keyframes ng-welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.ng-host .ng-welcome.ng-still {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-host .ng-welcome {
+    animation: none;
+  }
+}
+.ng-host .ng-welcome :is(h2, p, dl, dd) {
+  margin: 0;
+}
+.ng-welcome :is(p, dd) {
+  text-wrap: balance; /* no lone last word */
+}
+.ng-host .ng-welcome h2 {
+  margin-bottom: 6px;
+  color: var(--ng-fg);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.ng-host .ng-welcome dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 14px;
+  margin: 14px 0 12px;
+  padding: 12px 0;
+  border-block: 1px solid var(--ng-line);
+}
+.ng-welcome dt {
+  color: var(--ng-fg);
+  font-weight: 400;
+  white-space: nowrap;
+}
+/* the floating square as it looks on screen: white, softly cornered */
+.ng-welcome-square {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 7px;
+  border-radius: 2px;
+  background: #fff;
+}
+.ng-host .ng-welcome .ng-welcome-quiet {
+  color: var(--ng-mute);
+  font-size: 10px;
+}
+.ng-host .ng-welcome label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  color: var(--ng-mute);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.ng-welcome-select {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.ng-welcome-select::after {
+  content: "\25be";
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+/* Obsidian styles bare buttons and selects; reset as .ng-side button does. */
+.ng-host .ng-welcome :is(button, select) {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border: 1px solid var(--ng-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ng-fg);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ng-host .ng-welcome select {
+  appearance: none;
+  padding: 5px 24px 5px 8px;
+  font-size: 11px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.ng-welcome option {
+  background: #090a0e;
+  color: var(--ng-fg);
+}
+.ng-host .ng-welcome button {
+  display: block;
+  margin-top: 14px;
+  padding: 7px 12px;
+  border-color: var(--ng-mute);
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.ng-host .ng-welcome :is(button, select):hover {
+  background: var(--ng-hover);
+}
+.ng-host .ng-welcome :is(button, select):focus-visible {
+  outline: 1px solid var(--ng-accent);
+  outline-offset: -1px;
+}
+/* a large vault's notice sits at the bottom too: stand above it */
+.ng-host:has(> .ng-notice:not([hidden])) .ng-welcome {
+  bottom: 72px;
+  max-height: calc(100% - 128px);
+}
+/* a narrow pane: the open HUD panel takes the whole view, as it does from the search field */
+.ng-host.ng-narrow.ng-panel-open .ng-welcome {
+  display: none;
+}
+@container (max-width: 559px) {
+  .ng-host .ng-welcome {
+    left: 12px;
+    width: auto;
+    padding: 12px;
+  }
+  /* shorter, so more of the object stays in view above it */
+  .ng-host .ng-welcome dl {
+    gap: 4px 14px;
+    margin: 8px 0;
+    padding: 8px 0;
+  }
+  .ng-host .ng-welcome label {
+    margin-top: 8px;
+  }
+  .ng-host .ng-welcome button {
+    margin-top: 8px;
+  }
+}

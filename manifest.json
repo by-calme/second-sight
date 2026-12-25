@@ -1,0 +1,9 @@
+{
+  "id": "second-sight",
+  "name": "Second Sight",
+  "version": "0.2.0",
+  "minAppVersion": "1.5.0",
+  "description": "Explore your vault in 3D: tend orphans and broken links, trace the route between two notes, and keep a floating galaxy over any app to read and edit notes.",
+  "author": "Obsidian-Mods",
+  "isDesktopOnly": true
+}
