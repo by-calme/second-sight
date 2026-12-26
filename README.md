@@ -1,12 +1,43 @@
+<p align="center">
+  <img src="images/banner.gif" width="100%" alt="Second Sight: an Obsidian vault as a turning planet, owl, ringed planet, shell, jellyfish and tree">
+</p>
+
 # Second Sight
 
-Your Obsidian vault as a 3D object: every point is a note. Drag to turn it, scroll to zoom, click a note to open it.
-
-- **14 designs**, from a gas giant to a nautilus shell. Each new vault starts on the next one; change it in the settings.
-- **Tools:** search, folder and tag filters, recent edits, orphans, dead ends and broken links, and the route between two notes.
-- **A floating panel:** a small white square over any app, while Obsidian is open. Click it to search, read and edit notes.
+An Obsidian plugin that turns your vault into a 3D object drawn in white lines on black. Every point is a note. Drag to turn it, scroll to zoom, click a note to open it.
 
 Desktop only. **This is a beta: back up your vault first.**
+
+## 14 designs
+
+![All 14 designs: a galaxy, a brain, an owl, planets, a black hole, an emerald, an asteroid, a mountain, a jellyfish, the Moon, a shell and a tree](images/designs.png)
+
+Each new vault starts on the next design. Change it any time in the settings.
+
+## Find your way
+
+![A search for "light": three matching notes light up on the tree, with the paths that lead to them](images/search.png)
+
+- **Search** lights up the matching notes and draws the path to each one.
+- **Route** shows how two notes are connected.
+- **Garden** finds orphans, dead ends and broken links.
+- **Recent edits**, and filters by folder and tag.
+
+| Do this | To |
+| --- | --- |
+| Drag | Turn it, all the way round |
+| Right-drag | Move it |
+| Scroll | Zoom |
+| Click a note | Open it |
+| Shift-click a second note | See the route between them |
+| `/` | Search |
+| `0` | Reset the view |
+
+## Your notes over any app
+
+![The floating panel with a note open, over another window](images/panel.png)
+
+While Obsidian is open, a small white square stays on top of your other apps. Click it to search, read and edit your notes without switching windows. You can turn it off in the settings.
 
 ## Install
 
@@ -21,7 +52,7 @@ Desktop only. **This is a beta: back up your vault first.**
 1. Download the zip from the [latest release](https://github.com/by-calme/second-sight/releases/latest) and unzip it.
 2. Follow `INSTALL.txt` inside. It takes about a minute.
 
-## Your notes
+## Privacy
 
 Everything stays on your computer: the plugin makes no network requests. It only changes a note when you edit it yourself in the floating panel.
 
